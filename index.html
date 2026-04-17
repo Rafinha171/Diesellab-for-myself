@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNX Diesel Lab — Sistema Integrado</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* CSS UNIFICADO (Landing + Dashboard) */
+        :root {
+            --black: #0a0a0a; --dark: #111; --card: #161616; --border: #222;
+            --red: #e02020; --green: #2ecc71; --blue: #3a8ef0; --text: #e8e4d9;
+            --muted: #777; --mono: 'IBM Plex Mono', monospace; --display: 'Bebas Neue', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--black); color: var(--text); font-family: 'Barlow', sans-serif; overflow-x: hidden; }
+
+        /* Alternância de Telas */
+        #landing-page, #dashboard-page { width: 100%; transition: 0.5s; }
+        .hidden { display: none !important; }
+
+        /* Estilo Simplificado da Landing */
+        .hero { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: radial-gradient(circle at center, #1a0505 0%, #0a0a0a 100%); }
+        .hero h1 { font-family: var(--display); font-size: 5rem; line-height: 0.9; margin-bottom: 20px; }
+        .btn-main { background: var(--red); color: white; padding: 15px 40px; text-decoration: none; font-family: var(--display); font-size: 1.5rem; border: none; cursor: pointer; border-radius: 4px; }
+
+        /* Estilo do Dashboard */
+        .dash-container { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+        .sidebar { background: #0e0e0e; border-right: 1px solid var(--border); padding: 20px; }
+        .main-content { padding: 40px; background: #0a0a0a; }
+        .card { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        
+        /* Utilitários */
+        .obd-input { background: #000; border: 1px solid var(--border); color: var(--red); padding: 15px; font-family: var(--mono); width: 100%; font-size: 1.2rem; }
+        .ia-bar-bg { background: #222; height: 10px; border-radius: 5px; margin: 10px 0; overflow: hidden; }
+        .ia-bar-fill { background: var(--red); height: 100%; transition: 1s; }
+    </style>
+</head>
+<body>
+
+    <div id="landing-page">
+        <section class="hero">
+            <h1>SNX DIESEL<br><span style="color:var(--red)">LAB SYSTEM</span></h1>
+            <p style="margin-bottom: 30px; color: var(--muted)">A inteligência que faltava na sua bancada de injeção.</p>
+            <button class="btn-main" onclick="showDashboard()">ACESSAR SISTEMA GRATUITAMENTE</button>
+        </section>
+    </div>
+
+    <div id="dashboard-page" class="hidden">
+        <div class="dash-container">
+            <aside class="sidebar">
+                <h2 style="font-family: var(--display); color: var(--red)">SNX DASH</h2>
+                <nav style="margin-top:40px; display: flex; flex-direction: column; gap: 15px;">
+                    <a href="#" style="color: white; text-decoration: none;">Injetores</a>
+                    <a href="#" style="color: var(--muted); text-decoration: none;">Tradutor OBD</a>
+                    <a href="#" style="color: var(--muted); text-decoration: none;" onclick="location.reload()">Sair</a>
+                </nav>
+            </aside>
+
+            <main class="main-content">
+                <div class="card">
+                    <h3>DIAGNÓSTICO OBD2 DIESEL</h3>
+                    <input type="text" id="obd-in" class="obd-input" placeholder="DIGITE O CÓDIGO (EX: P0087)" oninput="lookupOBD()">
+                    <div id="obd-res" style="margin-top: 20px; font-family: var(--mono);"></div>
+                </div>
+
+                <div class="card">
+                    <h3>ANÁLISE DE SINTOMAS POR IA</h3>
+                    <textarea id="ia-input" class="obd-input" style="height: 80px; font-size: 1rem;" placeholder="Ex: Motor falhando em marcha lenta e fumaça branca..."></textarea>
+                    <button class="btn-main" style="font-size: 1rem; margin-top: 10px; width: 100%" onclick="runIA()">ANALISAR COM IA</button>
+                    <div id="ia-report" style="margin-top: 20px;"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Lógica de Navegação
+        function showDashboard() {
+            document.getElementById('landing-page').classList.add('hidden');
+            document.getElementById('dashboard-page').classList.remove('hidden');
+        }
+
+        // Base de Dados OBD Expandida
+        const obdBase = {
+            'P0087': {n: 'Pressão do Rail Baixa', d: 'Possível falha na bomba de alta ou injetor com retorno excessivo.'},
+            'P0088': {n: 'Pressão do Rail Alta', d: 'Falha na válvula reguladora (MPROP) ou sensor de pressão.'},
+            'P0191': {n: 'Sensor de Pressão Rail', d: 'Sinal fora da faixa ideal. Verifique chicote elétrico.'},
+            'P0201': {n: 'Falha Injetor 1', d: 'Circuito aberto ou solenoide do injetor 1 com defeito.'},
+            'P0300': {n: 'Múltiplas Falhas Cilindro', d: 'O motor detectou falhas de combustão em vários pontos.'}
+        };
+
+        function lookupOBD() {
+            const code = document.getElementById('obd-in').value.toUpperCase().trim();
+            const res = document.getElementById('obd-res');
+            const data = obdBase[code];
+            if(data) {
+                res.innerHTML = `<b style="color:var(--red)">${data.n}</b><br><p>${data.d}</p>`;
+            } else if(code.length >= 4) {
+                res.innerHTML = "Buscando na base estendida...";
+            }
+        }
+
+        // Simulação de IA Real
+        function runIA() {
+            const input = document.getElementById('ia-input').value;
+            const report = document.getElementById('ia-report');
+            if(!input) return alert("Descreva o sintoma!");
+            
+            report.innerHTML = "Processando telemetria...";
+            setTimeout(() => {
+                report.innerHTML = `
+                    <div class="ia-bar-row">Injetores (Estanqueidade): 85%</div>
+                    <div class="ia-bar-bg"><div class="ia-bar-fill" style="width:85%"></div></div>
+                    <div class="ia-bar-row">Bomba de Alta: 30%</div>
+                    <div class="ia-bar-bg"><div class="ia-bar-fill" style="width:30%"></div></div>
+                `;
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
